@@ -8,6 +8,8 @@ from aiogram.client.telegram import TelegramAPIServer
 from dotenv import load_dotenv
 from Routers import basic_router, audio_router
 
+from aiogram.types import BotFullInfo # fixing the error of the new version of aiogram
+
 load_dotenv() # detects the .env file
 
 BOT_TOKEN = os.getenv("BOT_TOKEN").__str__() # your telegram bot token
@@ -26,6 +28,11 @@ async def main():
     dp.include_router(basic_router.router) # basic router ("/start" and "{text}")
 
     print("Starting the bot...")
+
+    # avoid new aiogram props...
+    BotFullInfo.model_fields["needs_inline_query_location"].default = False
+    BotFullInfo.model_fields["has_topic_sidebar"].default = False
+    BotFullInfo.model_rebuild(force=True)
 
     try:
         await dp.start_polling(bot) # infinite loop, long polling, update cycle
