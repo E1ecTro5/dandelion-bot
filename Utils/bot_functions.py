@@ -39,7 +39,7 @@ async def track_from_audio(file: AudioFile) -> Track:
     """Accepts AudioFile and returns Track with title, artists and path. Still not full Track info..."""
     track = Track(
         title=file.title, # never will be null
-        artists=file.artist.split(", ")[0], # never will be null
+        artists=file.artist, # never will be null
         file_path=file.file_path # same goes here
     )
 
@@ -113,6 +113,22 @@ def _generate_keyboard(download_id) -> InlineKeyboardMarkup:
         ]
     ])
 
+def _generate_fallback_keyboard(download_id) -> InlineKeyboardMarkup:
+    return InlineKeyboardMarkup(inline_keyboard=[
+        [
+            InlineKeyboardButton(
+                text="Download anyway",
+                callback_data=ConfirmAction(action="apply", download_id=download_id).pack()
+            )
+        ],
+        [
+            InlineKeyboardButton(
+                text="Cancel",
+                callback_data=ConfirmAction(action="cancel", download_id=download_id).pack()
+            )
+        ]
+    ])
+
 async def generate_answer_card(message: Message, album: Album, track: Track, album_cover: str, download_id: str) -> None:
     """Prepare text for caption with detailed album and track info and answers a user with a keyboard"""
     caption_text = await generate_caption_text(album, track)
@@ -120,3 +136,13 @@ async def generate_answer_card(message: Message, album: Album, track: Track, alb
     await message.delete()
     if album_cover: await message.answer_photo(photo=album_cover, caption=caption_text, reply_markup=keyboard)
     else: await message.answer(caption_text, reply_markup=keyboard)
+
+async def generate_fallback_answer(message: Message, track: Track, download_id: str) -> None:
+    caption_text = (
+        f"Nothing found in the database, download anyway?\n\n"
+        f"Title: {track.title or 'N/A'}\n"
+        f"Artists: {track.artists or 'N/A'}\n"
+    )
+    keyboard = _generate_fallback_keyboard(download_id)
+    await message.delete()
+    await message.answer(caption_text, reply_markup=keyboard)

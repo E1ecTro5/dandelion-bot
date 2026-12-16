@@ -58,15 +58,20 @@ async def _get_cover_from_itunes(album_name: str, album_artist: str) -> str | No
 
     return None
 
-def _apply_mp3_tags(file_path: str, track: Track, album: Album, cover_bytes: bytes | None) -> None:
+def _apply_mp3_tags(file_path: str,
+                    track: Track,
+                    album: Album | None = None,
+                    cover_bytes: bytes | None = None) -> None:
     try: audio = ID3(file_path)
     except ID3NoHeaderError: audio = ID3()
 
     # main
     audio.add(TIT2(encoding=3, text=track.title))
     audio.add(TPE1(encoding=3, text=track.artists))
-    audio.add(TPE2(encoding=3, text=album.artist))
-    audio.add(TALB(encoding=3, text=album.title))
+
+    if album:
+        audio.add(TPE2(encoding=3, text=album.artist))
+        audio.add(TALB(encoding=3, text=album.title))
 
     # year
     if album.year:
@@ -96,12 +101,18 @@ def _apply_mp3_tags(file_path: str, track: Track, album: Album, cover_bytes: byt
 
     audio.save(file_path, v2_version=3)
 
-def _apply_flac_tags(file_path: str, track: Track, album: Album, cover_bytes: bytes | None) -> None:
+# do I really need this?
+def _apply_flac_tags(file_path: str,
+                     track: Track,
+                     album: Album | None = None,
+                     cover_bytes: bytes | None = None) -> None:
     audio = FLAC(file_path)
     audio["title"] = track.title
     audio["artist"] = track.artists
-    audio["album"] = album.title
-    audio["albumartist"] = album.artist
+
+    if album:
+        audio["album"] = album.title
+        audio["albumartist"] = album.artist
 
     if album.year:
         year_str = re.sub(r'\D', '', str(album.year))[:4]
@@ -135,7 +146,10 @@ async def _download_cover_bytes(cover_url: str) -> bytes | None:
         print(f"Failed to download cover from {cover_url}: {e}")
     return None
 
-async def apply_tags(file_path: str, track: Track, album: Album, cover_url: str | None) -> None:
+async def apply_tags(file_path: str,
+                     track: Track,
+                     album: Album | None = None,
+                     cover_url: str | None = None) -> None:
     if not os.path.exists(file_path):
         raise FileNotFoundError(f"File not found: {file_path}")
 
@@ -158,7 +172,6 @@ async def apply_tags(file_path: str, track: Track, album: Album, cover_url: str 
 
     # file I/O in another thread
     await asyncio.to_thread(_write)
-
 
 def _search_for_track_match(
         artist: str | None,

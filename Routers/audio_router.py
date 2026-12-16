@@ -8,7 +8,7 @@ from aiogram.filters import Command
 
 from Models.main_models import Album, Track
 from Utils.bot_functions import try_get_audio, identify_downloaded_audio, track_from_audio, try_get_tags, \
-    try_get_album_cover, prepare_download_id, generate_answer_card
+    try_get_album_cover, prepare_download_id, generate_answer_card, generate_fallback_answer
 from Utils.download_manager import dm_instance
 
 # create router to pass in the main.py
@@ -25,13 +25,12 @@ async def dlp_handler(message: Message):
     # get the tags and cover
     try:
         track, album = await try_get_tags(msg, msg_text, audio_file) # name speaks for itself
-        if track is None: return await msg.answer("NONE TRACK FILE") # just in case
-
         album_cover = await try_get_album_cover(msg, msg_text, album) # name speaks for itself
-        # if album_cover is None: return await msg.answer("NONE ALBUM COVER FILE") # just in case
 
         # creates download_id in the memory ; need for multiple downloads
         download_id = await prepare_download_id(audio_file, track, album, album_cover)
+
+        if track is None: return await generate_fallback_answer(msg, track_file, download_id) # just in case
 
         # card with audio details (with tags and cover) ; keyboard with answers
         await generate_answer_card(msg, album, track, album_cover, download_id)
@@ -51,9 +50,9 @@ async def process_confirm_callback(query: CallbackQuery, callback_data: ConfirmA
         return
 
     file_path = data["file_path"]
-    track: Track = data["track"]
-    album: Album = data["album"]
-    cover_url = data["cover_url"]
+    track: Track | None = data["track"]
+    album: Album | None = data["album"]
+    cover_url: str | None = data["cover_url"]
 
     try:
         if callback_data.action == "cancel":
@@ -67,9 +66,16 @@ async def process_confirm_callback(query: CallbackQuery, callback_data: ConfirmA
         else: await query.message.edit_text(text=f"{query.message.text}{status_suffix}")
 
         if callback_data.action == "apply":
-            try: await audio_configurator.apply_tags(file_path, track, album, cover_url)
-            except Exception as e: await query.message.answer(f"Error while applying tags: {e}")
-
+            if album is not None:
+                try:
+                    await audio_configurator.apply_tags(file_path, track, album, cover_url)
+                except Exception as e:
+                    await query.message.answer(f"Error while applying tags: {e}")
+            elif track is not None:
+                try:
+                    await audio_configurator.apply_tags(file_path, track)
+                except Exception as e:
+                    await query.message.answer(f"Error while applying tags for TRACK ONLY: {e}")
         if os.path.exists(file_path):
             audio_file = FSInputFile(file_path)
             await query.message.answer_audio(audio_file)
