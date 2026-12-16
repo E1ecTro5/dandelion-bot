@@ -8,8 +8,6 @@ import roman
 import mutagen
 from dotenv import load_dotenv
 from mutagen.id3 import ID3, TIT2, TPE1, TPE2, TALB, TDRC, TYER, TCON, TPOS, TRCK, APIC, ID3NoHeaderError
-from mutagen.flac import FLAC, Picture
-from mutagen.mp4 import MP4, MP4Cover
 
 from Models.file_model import AudioFile
 from Models.main_models import Album, Track
@@ -101,41 +99,6 @@ def _apply_mp3_tags(file_path: str,
 
     audio.save(file_path, v2_version=3)
 
-# do I really need this?
-def _apply_flac_tags(file_path: str,
-                     track: Track,
-                     album: Album | None = None,
-                     cover_bytes: bytes | None = None) -> None:
-    audio = FLAC(file_path)
-    audio["title"] = track.title
-    audio["artist"] = track.artists
-
-    if album:
-        audio["album"] = album.title
-        audio["albumartist"] = album.artist
-
-    if album.year:
-        year_str = re.sub(r'\D', '', str(album.year))[:4]
-        if year_str:
-            audio["date"] = year_str
-
-    if album.main_genre:
-        audio["genre"] = album.main_genre if isinstance(album.main_genre, list) else [str(album.main_genre)]
-
-    if track.disc: audio["discnumber"] = str(track.disc)
-    if track.position: audio["tracknumber"] = str(track.position)
-    if album.total_tracks: audio["tracktotal"] = str(album.total_tracks)
-
-    if cover_bytes:
-        image = Picture()
-        image.type = 3
-        image.mime = "image/jpeg"
-        image.data = cover_bytes
-        audio.clear_pictures()
-        audio.add_picture(image)
-
-    audio.save()
-
 async def _download_cover_bytes(cover_url: str) -> bytes | None:
     try:
         async with aiohttp.ClientSession() as session:
@@ -165,8 +128,6 @@ async def apply_tags(file_path: str,
 
         if ext == '.mp3':
             _apply_mp3_tags(file_path, track, album, cover_bytes)
-        elif ext == '.flac':
-            _apply_flac_tags(file_path, track, album, cover_bytes)
         else:
             raise NotImplementedError(f"Format {ext} is not implemented yet.")
 
