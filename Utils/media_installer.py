@@ -1,7 +1,8 @@
 import asyncio
-import re
 from Models.file_model import AudioFile
 import yt_dlp
+from pathlib import Path
+import re
 
 def _download_file_sync(url: str) -> AudioFile:
     ydl_opts = {
@@ -101,9 +102,20 @@ def _clean_artists(file: AudioFile):
     file.artist = first_artist
     return None
 
+def _rename_audio_file(file: AudioFile) -> AudioFile:
+    old_path = Path(file.file_path)
+    if not old_path.exists(): return file
+    safe_name = re.sub(r'[\\/:*?"<>|]', '', f"{file.artist} - {file.title}").strip()
+    new_path = old_path.with_name(f"{safe_name}.mp3")
+
+    old_path.replace(new_path)
+    file.file_path = str(new_path)
+    return file
+
 async def download_audio(url: str) -> AudioFile:
     file = await asyncio.to_thread(_download_file_sync, url) # launching in a different thread
     _check_title(file)
     _clean_title(file)
     _clean_artists(file)
+    file = await asyncio.to_thread(_rename_audio_file, file)
     return file
