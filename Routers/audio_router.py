@@ -28,7 +28,8 @@ async def dlp_handler(message: Message):
         album_cover = await try_get_album_cover(msg, msg_text, album) # name speaks for itself
 
         # creates download_id in the memory ; need for multiple downloads
-        download_id = await prepare_download_id(audio_file, track, album, album_cover)
+        effective_track = track or track_file # make sure it works even if tags has not been found
+        download_id = await prepare_download_id(audio_file, effective_track, album, album_cover)
 
         if track is None: return await generate_fallback_answer(msg, track_file, download_id) # just in case
 
@@ -76,6 +77,11 @@ async def process_confirm_callback(query: CallbackQuery, callback_data: ConfirmA
                     await audio_configurator.apply_tags(file_path, track)
                 except Exception as e:
                     await query.message.answer(f"Error while applying tags for TRACK ONLY: {e}")
+        if callback_data.action == "anyway":
+            try:
+                await audio_configurator.apply_basic(file_path, track)
+            except Exception as e:
+                await query.message.answer(f"Error while applying tags: {e}")
         if os.path.exists(file_path):
             audio_file = FSInputFile(file_path)
             await query.message.answer_audio(audio_file)

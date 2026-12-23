@@ -33,6 +33,31 @@ def normalize_string(text: str) -> str:
 
     return text
 
+async def apply_basic(file_path: str, track: Track | None = None) -> None:
+    if not os.path.exists(file_path):
+        raise FileNotFoundError(f"File not found: {file_path}")
+
+    ext = os.path.splitext(file_path)[1].lower()
+    if ext != ".mp3":
+        return
+
+    title = (track.title if track and track.title else None) or os.path.splitext(os.path.basename(file_path))[0]
+    artist = track.artists if track and track.artists else None
+
+    def _write_basic():
+        try:
+            audio = ID3(file_path)
+        except ID3NoHeaderError:
+            audio = ID3()
+
+        audio.add(TIT2(encoding=3, text=title))
+        if artist:
+            audio.add(TPE1(encoding=3, text=artist))
+
+        audio.save(file_path, v2_version=3)
+
+    await asyncio.to_thread(_write_basic)
+
 # maybe move to another file in future
 async def _get_cover_from_itunes(album_name: str, album_artist: str) -> str | None:
     url = "https://itunes.apple.com/search"
