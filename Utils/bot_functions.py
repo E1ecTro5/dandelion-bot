@@ -118,7 +118,7 @@ def _generate_fallback_keyboard(download_id) -> InlineKeyboardMarkup:
         [
             InlineKeyboardButton(
                 text="Download anyway",
-                callback_data=ConfirmAction(action="apply", download_id=download_id).pack()
+                callback_data=ConfirmAction(action="anyway", download_id=download_id).pack()
             )
         ],
         [
