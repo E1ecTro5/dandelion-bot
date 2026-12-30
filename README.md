@@ -69,6 +69,8 @@ BOT_TOKEN=<your token>
 
 BOT_API_URL=http://telegram-bot-api:8081
 LOCAL_SERVER_URL=http://telegram-bot-api:8081
+
+DISCOGS_TOKEN=<your discogs token>
 ```
 
 Next and last file you'll need to manually add to the folder is the `cookies.txt` file. Get it in your browser's extension market, it should be called like `"Get cookies.txt locally"`.
